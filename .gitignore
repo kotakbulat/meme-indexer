@@ -1,0 +1,10 @@
+.venv/
+data/models/
+data/memes.db*
+downloads/
+__pycache__/
+*.egg-info/
+*.pyc
+.env*
+.DS_Store
+*.log

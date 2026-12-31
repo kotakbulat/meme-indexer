@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Local Meme Indexer — Offline Hybrid Search</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --card: #1d2230;
+      --border: #2c3347;
+      --text: #eef1f7;
+      --muted: #98a2b8;
+      --accent: #6c8cff;
+      --accent-hover: #839eff;
+      --green: #38c172;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .pill-stat {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    nav { display: flex; gap: 8px; }
+    nav button {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    nav button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b0e16;
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, textarea {
+      background: #10131b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .grow { flex: 1 1 260px; }
+    button.btn {
+      background: var(--accent);
+      color: #0b0e16;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn-sec {
+      background: #252b3b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.btn-sec:hover { border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb {
+      height: 170px;
+      background: #0c0f15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.classic { background: rgba(108, 140, 255, 0.9); color: #0b0e16; }
+    .badge.trending { background: rgba(245, 158, 11, 0.95); color: #0b0e16; }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-title { font-weight: 700; font-size: 15px; margin: 0; }
+    .usage { font-size: 13px; color: #d3daf0; margin: 0; }
+    .meta { font-size: 11px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #272e42;
+      color: #c7d2f0;
+    }
+    .chip.pillar { background: #1f312c; color: #7ae2b5; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .slot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .slot-card img { width: 150px; height: 110px; object-fit: cover; border-radius: 8px; background: #0c0f15; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1f2937;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 50;
+      max-width: 420px;
+    }
+    .sync-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #111520;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    @media (max-width: 680px) {
+      .slot-card { grid-template-columns: 1fr; }
+      .slot-card img { width: 100%; height: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Meme Indexer</h1>
+      <span class="pill-stat" id="statPill">Loading...</span>
+    </div>
+    <nav>
+      <button class="active" data-tab="search" onclick="switchTab('search')">Search &amp; Gallery</button>
+      <button data-tab="script" onclick="switchTab('script')">Script Matcher</button>
+      <button data-tab="sync" onclick="switchTab('sync')">Add &amp; Sync</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: SEARCH & GALLERY -->
+    <section id="tab-search">
+      <div class="panel">
+        <div class="row">
+          <input id="qInput" class="grow" placeholder="Cari kata / kalimat / situasi (EN atau ID, mis: win, big, karakter wanita besar)..." onkeydown="if(event.key==='Enter') runSearch()" />
+          <input id="ctxInput" style="flex:1 1 200px" placeholder="Konteks opsional..." onkeydown="if(event.key==='Enter') runSearch()" />
+          <select id="statusFilter">
+            <option value="all">All Status</option>
+            <option value="classic">Classic</option>
+            <option value="trending">Trending</option>
+          </select>
+          <select id="pillarFilter">
+            <option value="all">All Pillars</option>
+            <option value="A:">A: Relatability</option>
+            <option value="B:">B: Humor &amp; Absurdity</option>
+            <option value="C:">C: Emotional Intensity</option>
+            <option value="D:">D: Visual &amp; Audio</option>
+            <option value="E:">E: Remixability</option>
+            <option value="F:">F: Cultural</option>
+          </select>
+          <button class="btn" onclick="runSearch()">Search</button>
+          <button class="btn-sec" onclick="clearSearch()">Reset</button>
+        </div>
+        <div class="meta" id="searchMeta" style="margin-top:8px;">Showing top indexed memes</div>
+      </div>
+      <div class="grid" id="gallery"></div>
+    </section>
+
+    <!-- TAB 2: SCRIPT MATCHER -->
+    <section id="tab-script" class="hidden">
+      <div class="panel">
+        <textarea id="scriptInput" rows="7" style="width:100%" placeholder="Paste skrip video (EN atau ID) di sini untuk otomatis mencari slot [MEME-PICT] tiap 15-30 detik..."></textarea>
+        <div class="row" style="margin-top:10px">
+          <label class="meta">WPM <input id="wpmInput" type="number" value="170" style="width:76px" /></label>
+          <label class="meta">Min gap (s) <input id="minGapInput" type="number" value="15" style="width:70px" /></label>
+          <label class="meta">Max gap (s) <input id="maxGapInput" type="number" value="30" style="width:70px" /></label>
+          <label class="meta"><input id="ignoreTone" type="checkbox" /> Ignore Tone Guard</label>
+          <button class="btn" onclick="runScriptMatch()">Match Memes</button>
+          <button class="btn-sec" onclick="copyCueSheet()">Copy Cue Sheet</button>
+          <button class="btn-sec" onclick="downloadAllSlots()">Download Selected</button>
+        </div>
+        <div class="meta" id="scriptMeta" style="margin-top:8px"></div>
+      </div>
+      <div id="scriptResults"></div>
+    </section>
+
+    <!-- TAB 3: ADD & SYNC -->
+    <section id="tab-sync" class="hidden">
+      <div class="panel">
+        <h3 style="margin-top:0">Sync Index (Classic &amp; Trending)</h3>
+        <div class="row">
+          <button class="btn" onclick="triggerSync('classic')">Sync Classic (Memegen + Imgflip + KYM Popular)</button>
+          <button class="btn" style="background:var(--amber)" onclick="triggerSync('trending')">Sync Trending (KYM RSS + Reddit)</button>
+        </div>
+        <div class="sync-box" id="syncStatusBox">Idle</div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0">Import Single KnowYourMeme URL</h3>
+        <div class="row">
+          <input id="kymUrlInput" class="grow" placeholder="https://knowyourmeme.com/memes/..." />
+          <button class="btn" onclick="importKymUrl()">Import URL</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0">Add Meme Manually</h3>
+        <div class="row">
+          <input id="mName" class="grow" placeholder="Meme Name *" />
+          <select id="mStatus">
+            <option value="classic">classic</option>
+            <option value="trending">trending</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="mUsage" class="grow" placeholder="Usage guide (max 20 words) *" />
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="mTriggers" class="grow" placeholder="Trigger words (comma-separated, e.g. big, giant, besar)" />
+          <input id="mPillars" class="grow" placeholder="Pillars (optional, e.g. B:Exaggeration, C:Awe)" />
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="mImg" class="grow" placeholder="Image URL" />
+          <input id="mClip" class="grow" placeholder="Clip URL (optional)" />
+          <button class="btn" onclick="addManualMeme()">Save Meme</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0">Recent Sync History</h3>
+        <div id="syncHistory" class="meta">No syncs yet.</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let lastScriptMatch = null;
+    let pollTimer = null;
+
+    function showToast(msg, ms = 3200) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), ms);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
+      if (name === 'sync') refreshStats();
+    }
+
+    async function refreshStats() {
+      const res = await fetch('/api/stats');
+      const s = await res.json();
+      document.getElementById('statPill').textContent = `${s.total} memes · ${s.classic} classic · ${s.trending} trending · ${s.embedded} embedded`;
+      const hist = document.getElementById('syncHistory');
+      if (s.last_syncs && s.last_syncs.length) {
+        hist.innerHTML = s.last_syncs.map(r =>
+          `<div style="padding:4px 0;border-bottom:1px solid var(--border)"><strong>${esc(r.job_type)}</strong> · +${r.added_count} / ~${r.updated_count} · ${esc(r.finished_at)} — ${esc(r.notes)}</div>`
+        ).join('');
+      }
+    }
+
+    function renderCards(items) {
+      const g = document.getElementById('gallery');
+      if (!items.length) {
+        g.innerHTML = '<div class="meta">No memes found.</div>';
+        return;
+      }
+      g.innerHTML = items.map(m => {
+        const imgSrc = m.local_image_path ? '' : m.image_url;
+        const scoreLine = m.score !== undefined
+          ? `<div class="meta"><strong>${(m.score * 100).toFixed(0)}%</strong> · ${esc(m.match_reason || '')}</div>`
+          : '';
+        const triggers = (m.trigger_words || []).slice(0, 5).map(t => `<span class="chip">${esc(t)}</span>`).join('');
+        const pillars = (m.pillars || []).slice(0, 3).map(p => `<span class="chip pillar">${esc(p)}</span>`).join('');
+        return `
+          <article class="card">
+            <div class="thumb">
+              <img src="${esc(m.image_url || imgSrc)}" loading="lazy" alt="${esc(m.name)}" onerror="this.style.display='none'" />
+              <span class="badge ${esc(m.status)}">${esc(m.status)}</span>
+            </div>
+            <div class="card-body">
+              <h4 class="card-title">${esc(m.name)}</h4>
+              ${scoreLine}
+              <p class="usage">${esc(m.usage_guide)}</p>
+              <div class="chips">${triggers}${pillars}</div>
+              <div class="card-actions">
+                <button class="btn-sec" onclick="downloadMeme('${esc(m.slug)}', false)">Download</button>
+                <button class="btn-sec" onclick="findClip('${esc(m.slug)}')">Find Clip</button>
+                <button class="btn-sec" onclick="copyText('meme-indexer download ${esc(m.slug)}', 'Copied CLI command!')">CLI</button>
+                ${m.source_url ? `<a class="btn-sec" style="text-decoration:none" href="${esc(m.source_url)}" target="_blank" rel="noopener">KYM</a>` : ''}
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    async function loadGallery() {
+      const status = document.getElementById('statusFilter').value;
+      const pillar = document.getElementById('pillarFilter').value;
+      const res = await fetch(`/api/memes?status=${encodeURIComponent(status)}&pillar=${encodeURIComponent(pillar)}&limit=60`);
+      const data = await res.json();
+      document.getElementById('searchMeta').textContent = `Showing ${data.items.length} of ${data.total} indexed memes`;
+      renderCards(data.items);
+    }
+
+    async function runSearch() {
+      const q = document.getElementById('qInput').value.trim();
+      const ctx = document.getElementById('ctxInput').value.trim();
+      const status = document.getElementById('statusFilter').value;
+      const pillar = document.getElementById('pillarFilter').value;
+      if (!q && !ctx) return loadGallery();
+      const url = `/api/search?q=${encodeURIComponent(q)}&context=${encodeURIComponent(ctx)}&status=${encodeURIComponent(status)}&pillar=${encodeURIComponent(pillar)}&limit=24`;
+      const res = await fetch(url);
+      const data = await res.json();
+      document.getElementById('searchMeta').textContent = `Hybrid offline search: ${data.count} matches for "${q}"`;
+      renderCards(data.results);
+    }
+
+    function clearSearch() {
+      document.getElementById('qInput').value = '';
+      document.getElementById('ctxInput').value = '';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('pillarFilter').value = 'all';
+      loadGallery();
+    }
+
+    async function downloadMeme(slug, includeClip) {
+      showToast(`Downloading ${slug}...`);
+      const res = await fetch(`/api/memes/${encodeURIComponent(slug)}/download`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({include_clip: includeClip}),
+      });
+      const data = await res.json();
+      if (data.image_path) {
+        showToast(`Saved: ${data.image_path}`);
+      } else {
+        showToast(`Download issue: ${(data.errors || []).join('; ')}`);
+      }
+      refreshStats();
+    }
+
+    async function findClip(slug) {
+      showToast(`Searching YouTube clip for ${slug}...`);
+      const res = await fetch(`/api/memes/${encodeURIComponent(slug)}/find-clip`, {method: 'POST'});
+      const data = await res.json();
+      if (data.clip_url) {
+        copyText(data.clip_url, `Found & copied clip URL: ${data.clip_url}`);
+      } else {
+        showToast('No YouTube clip found.');
+      }
+    }
+
+    async function copyText(txt, label) {
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(label || 'Copied!');
+      } catch {
+        showToast(txt);
+      }
+    }
+
+    async function runScriptMatch() {
+      const script = document.getElementById('scriptInput').value.trim();
+      if (!script) return showToast('Paste a script first.');
+      const res = await fetch('/api/match-script', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          script,
+          wpm: Number(document.getElementById('wpmInput').value) || 170,
+          min_gap_sec: Number(document.getElementById('minGapInput').value) || 15,
+          max_gap_sec: Number(document.getElementById('maxGapInput').value) || 30,
+          ignore_tone_guard: document.getElementById('ignoreTone').checked,
+        }),
+      });
+      lastScriptMatch = await res.json();
+      document.getElementById('scriptMeta').textContent =
+        `~${lastScriptMatch.word_count} words · est. ${lastScriptMatch.duration_fmt} @ ${lastScriptMatch.wpm} WPM · ${lastScriptMatch.slots.length} [MEME-PICT] slots` +
+        (lastScriptMatch.skipped_solemn.length ? ` · ${lastScriptMatch.skipped_solemn.length} solemn skipped` : '');
+      renderScriptSlots();
+    }
+
+    function renderScriptSlots() {
+      const wrap = document.getElementById('scriptResults');
+      if (!lastScriptMatch || !lastScriptMatch.slots.length) {
+        wrap.innerHTML = '<div class="meta">No meme slots matched yet.</div>';
+        return;
+      }
+      wrap.innerHTML = lastScriptMatch.slots.map((s, idx) => {
+        const sel = s.selected;
+        const opts = s.alternatives.map(a =>
+          `<option value="${esc(a.slug)}" ${a.slug === sel.slug ? 'selected' : ''}>${esc(a.name)} (${(a.score*100).toFixed(0)}%)</option>`
+        ).join('');
+        return `
+          <div class="slot-card">
+            <img src="${esc(sel.image_url)}" alt="${esc(sel.name)}" />
+            <div>
+              <div class="row" style="justify-content:space-between">
+                <strong>[${esc(s.timecode)}] Slot #${s.slot} · ${esc(s.trigger_type)}</strong>
+                <select onchange="swapSlot(${idx}, this.value)">${opts}</select>
+              </div>
+              <p class="usage" style="margin:6px 0">"${esc(s.sentence)}"</p>
+              <div class="meta"><strong>${esc(sel.name)}</strong> — ${esc(sel.usage_guide)}</div>
+              <div class="meta" style="margin-top:4px;color:#7ae2b5">${esc(s.cue_tag)}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function swapSlot(idx, slug) {
+      const slot = lastScriptMatch.slots[idx];
+      const found = slot.alternatives.find(a => a.slug === slug);
+      if (!found) return;
+      slot.selected = found;
+      slot.cue_tag = `[MEME-PICT | ${slot.duration_sec.toFixed(1)}s | slug: ${found.slug} | trigger: ${slot.trigger_type} | placement: pop-in]`;
+      renderScriptSlots();
+    }
+
+    function copyCueSheet() {
+      if (!lastScriptMatch || !lastScriptMatch.slots.length) return showToast('Run Match Memes first.');
+      const lines = lastScriptMatch.slots.map(s => `[${s.timecode}] ${s.cue_tag}\n  Line: ${s.sentence}\n  Meme: ${s.selected.name} — ${s.selected.usage_guide}\n  Image: ${s.selected.image_url}`);
+      copyText(lines.join('\n\n'), 'Copied [MEME-PICT] cue sheet!');
+    }
+
+    async function downloadAllSlots() {
+      if (!lastScriptMatch || !lastScriptMatch.slots.length) return showToast('Run Match Memes first.');
+      const slugs = lastScriptMatch.slots.map(s => s.selected.slug);
+      showToast(`Downloading ${slugs.length} memes...`);
+      const res = await fetch('/api/download-batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({slugs}),
+      });
+      const data = await res.json();
+      const ok = data.results.filter(r => r.image_path).length;
+      showToast(`Downloaded ${ok}/${slugs.length} selected meme images.`);
+      refreshStats();
+    }
+
+    async function triggerSync(job) {
+      const res = await fetch(`/api/sync/${job}`, {method: 'POST'});
+      const data = await res.json();
+      document.getElementById('syncStatusBox').textContent = data.state.message;
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const sr = await fetch('/api/sync/status');
+        const st = await sr.json();
+        document.getElementById('syncStatusBox').textContent = st.message;
+        if (!st.running) {
+          clearInterval(pollTimer);
+          refreshStats();
+          loadGallery();
+        }
+      }, 1800);
+    }
+
+    async function importKymUrl() {
+      const url = document.getElementById('kymUrlInput').value.trim();
+      if (!url) return showToast('Enter a KnowYourMeme URL.');
+      showToast('Fetching KnowYourMeme entry...');
+      const res = await fetch('/api/memes/import-url', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url}),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.detail || 'Import failed.');
+      showToast(`${data.action.toUpperCase()}: ${data.meme.name}`);
+      document.getElementById('kymUrlInput').value = '';
+      refreshStats();
+    }
+
+    async function addManualMeme() {
+      const name = document.getElementById('mName').value.trim();
+      const usage = document.getElementById('mUsage').value.trim();
+      if (!name || !usage) return showToast('Name and usage guide are required.');
+      const res = await fetch('/api/memes', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name,
+          usage_guide: usage,
+          status: document.getElementById('mStatus').value,
+          trigger_words: document.getElementById('mTriggers').value.split(',').map(x => x.trim()).filter(Boolean),
+          pillars: document.getElementById('mPillars').value.split(',').map(x => x.trim()).filter(Boolean),
+          image_url: document.getElementById('mImg').value.trim(),
+          clip_url: document.getElementById('mClip').value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast('Save failed.');
+      showToast(`${data.action.toUpperCase()}: ${data.meme.name}`);
+      ['mName','mUsage','mTriggers','mPillars','mImg','mClip'].forEach(id => document.getElementById(id).value = '');
+      refreshStats();
+    }
+
+    refreshStats();
+    loadGallery();
+  </script>
+</body>
+</html>
